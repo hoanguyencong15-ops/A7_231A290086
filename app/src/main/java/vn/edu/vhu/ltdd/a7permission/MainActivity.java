@@ -3,6 +3,7 @@ package vn.edu.vhu.ltdd.a7permission;
 import android.Manifest;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -28,10 +29,11 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import java.util.Map;
+
 public class MainActivity extends AppCompatActivity {
 
-    // TODO: thay 2201234567 bằng MSSV của bạn
-    private static final String TAG = "A7_2201234567";
+    private static final String TAG = "A7_231A290086";
 
     private static final String CHANNEL_ID = "a7_channel";
     private static final int NOTI_ID = 1001;
@@ -71,6 +73,34 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
 
+    // 4) NC1: xin nhiều quyền cùng lúc bằng RequestMultiplePermissions.
+    //    Callback nhận Map<permission, Boolean> và xử lý từng quyền riêng.
+    private final ActivityResultLauncher<String[]> xinNhieuQuyen = registerForActivityResult(
+            new ActivityResultContracts.RequestMultiplePermissions(),
+            ketQua -> {
+                for (Map.Entry<String, Boolean> e : ketQua.entrySet()) {
+                    Log.d(TAG, "Xin nhiều quyền: " + e.getKey() + " = " + e.getValue());
+                }
+                Boolean camera = ketQua.get(Manifest.permission.CAMERA);
+                if (Boolean.TRUE.equals(camera)) {
+                    moCamera();
+                } else if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
+                    hienGiaiThich();
+                } else {
+                    hienMoCaiDat();
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    Boolean thongBao = ketQua.get(Manifest.permission.POST_NOTIFICATIONS);
+                    if (Boolean.TRUE.equals(thongBao)) {
+                        guiThongBao();
+                    } else {
+                        Toast.makeText(this, R.string.noti_denied, Toast.LENGTH_SHORT).show();
+                    }
+                } else {
+                    guiThongBao();
+                }
+            });
+
     // 3) Bộ mở Camera lấy ảnh xem trước (bitmap thu nhỏ, không cần lưu file)
     private final ActivityResultLauncher<Void> chupAnh = registerForActivityResult(
             new ActivityResultContracts.TakePicturePreview(),
@@ -106,6 +136,8 @@ public class MainActivity extends AppCompatActivity {
         btnChupAnh.setOnClickListener(v -> kiemTraRoiChup());
         btnThongBao.setOnClickListener(v -> kiemTraRoiGuiThongBao());
         btnCaiDat.setOnClickListener(v -> moCaiDatUngDung());
+        Button btnNhieuQuyen = findViewById(R.id.btnNhieuQuyen);
+        btnNhieuQuyen.setOnClickListener(v -> xinNhieuQuyenCungLuc());
     }
 
     @Override
@@ -155,6 +187,17 @@ public class MainActivity extends AppCompatActivity {
         chupAnh.launch(null);
     }
 
+    /** NC1: xin CAMERA và POST_NOTIFICATIONS cùng lúc (POST_NOTIFICATIONS chỉ có từ API 33). */
+    private void xinNhieuQuyenCungLuc() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            xinNhieuQuyen.launch(new String[]{
+                    Manifest.permission.CAMERA,
+                    Manifest.permission.POST_NOTIFICATIONS});
+        } else {
+            xinNhieuQuyen.launch(new String[]{Manifest.permission.CAMERA});
+        }
+    }
+
     /** Mở đúng trang thông tin ứng dụng của app này trong Cài đặt. */
     private void moCaiDatUngDung() {
         Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
@@ -190,11 +233,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void guiThongBao() {
+        // NC3: bấm vào thông báo thì mở lại app.
+        Intent moApp = new Intent(this, MainActivity.class);
+        moApp.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pendingIntent = PendingIntent.getActivity(
+                this, 0, moApp,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(getString(R.string.noti_title))
                 .setContentText(getString(R.string.noti_text))
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setContentIntent(pendingIntent)
                 .setAutoCancel(true);
         try {
             NotificationManagerCompat.from(this).notify(NOTI_ID, b.build());

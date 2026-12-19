@@ -52,6 +52,13 @@
         android:text="@string/btn_thong_bao" />
 
     <Button
+        android:id="@+id/btnNhieuQuyen"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/btn_nhieu_quyen" />
+
+    <Button
         android:id="@+id/btnCaiDat"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

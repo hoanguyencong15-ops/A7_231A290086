@@ -7,6 +7,7 @@
 
     <string name="btn_chup">Chụp ảnh (cần quyền CAMERA)</string>
     <string name="btn_thong_bao">Gửi thông báo (cần POST_NOTIFICATIONS)</string>
+    <string name="btn_nhieu_quyen">Xin nhiều quyền cùng lúc (NC1)</string>
     <string name="open_settings">Mở Cài đặt ứng dụng</string>
     <string name="agree">Đồng ý</string>
     <string name="cancel">Để sau</string>
